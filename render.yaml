@@ -1,0 +1,97 @@
+name: Spend Tracker Deployment
+services:
+  - type: web
+    name: spend-tracker-auth-service
+    env: docker
+    repo: https://github.com/yourusername/spend-tracker
+    branch: main
+    buildCommand: cd demo && ./mvnw clean package -DskipTests
+    startCommand: java -jar demo/target/demo-0.0.1-SNAPSHOT.jar
+    healthCheckPath: /health
+    envVars:
+      - key: SERVER_PORT
+        value: "8080"
+      - key: MYSQL_HOST
+        value: ${MYSQL_HOST}
+      - key: MYSQL_PORT
+        value: "3306"
+      - key: MYSQL_DATABASE
+        value: spend_tracker
+      - key: MYSQL_USERNAME
+        value: ${MYSQL_USER}
+      - key: MYSQL_PASSWORD
+        value: ${MYSQL_PASSWORD}
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: ${KAFKA_HOST}:9092
+
+  - type: web
+    name: spend-tracker-user-service
+    env: docker
+    repo: https://github.com/yourusername/spend-tracker
+    branch: main
+    buildCommand: cd demo/demo && ./mvnw clean package -DskipTests
+    startCommand: java -jar demo/demo/target/userservice-0.0.1-SNAPSHOT.jar
+    healthCheckPath: /health
+    envVars:
+      - key: SERVER_PORT
+        value: "9810"
+      - key: MYSQL_HOST
+        value: ${MYSQL_HOST}
+      - key: MYSQL_PORT
+        value: "3306"
+      - key: MYSQL_DATABASE
+        value: userservice
+      - key: MYSQL_USERNAME
+        value: ${MYSQL_USER}
+      - key: MYSQL_PASSWORD
+        value: ${MYSQL_PASSWORD}
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: ${KAFKA_HOST}:9092
+
+  - type: web
+    name: spend-tracker-expense-service
+    env: docker
+    repo: https://github.com/yourusername/spend-tracker
+    branch: main
+    buildCommand: cd expense-service && ./mvnw clean package -DskipTests
+    startCommand: java -jar expense-service/target/expense-service-0.0.1-SNAPSHOT.jar
+    healthCheckPath: /health
+    envVars:
+      - key: SERVER_PORT
+        value: "9820"
+      - key: MYSQL_HOST
+        value: ${MYSQL_HOST}
+      - key: MYSQL_PORT
+        value: "3306"
+      - key: MYSQL_DATABASE
+        value: expense_service
+      - key: MYSQL_USERNAME
+        value: ${MYSQL_USER}
+      - key: MYSQL_PASSWORD
+        value: ${MYSQL_PASSWORD}
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        value: ${KAFKA_HOST}:9092
+
+  - type: web
+    name: spend-tracker-ds-service
+    env: python
+    repo: https://github.com/yourusername/spend-tracker
+    branch: main
+    buildCommand: cd dsService && pip install -r requirements.txt
+    startCommand: cd dsService && python -m src.app
+    pythonVersion: 3.11
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8000"
+
+  - type: static
+    name: spend-tracker-frontend
+    env: static
+    repo: https://github.com/yourusername/spend-tracker
+    branch: main
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://api.yourdomain.com

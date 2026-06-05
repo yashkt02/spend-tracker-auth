@@ -1,0 +1,9 @@
+﻿.env
+.vscode/
+downloads/
+
+*.log
+
+**/target/
+**/node_modules/
+**/dist/
