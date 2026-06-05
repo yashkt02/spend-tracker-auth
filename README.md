@@ -1,110 +1,294 @@
-# Spend Tracker
+# Spend Tracker - Microservices Expense Tracking Application
 
-This workspace has a React frontend, three Java backend services, and one Python data-science service:
+## Overview
 
-- `demo`: auth service on port `8080`
-- `demo/demo`: user service on port `9810`
-- `dsService`: parses transaction messages on port `8000`
-- `expense-service`: stores expenses on port `9820`
-- `frontend`: React/Vite app on port `5173`
+Spend Tracker is a full-stack microservices-based expense management platform designed to help users track and manage daily expenses efficiently.
 
-The local infrastructure is defined in `compose.yaml`:
+The system follows a modern microservices architecture using Spring Boot, Apache Kafka, MySQL, Docker, and React. It demonstrates authentication, event-driven communication, distributed services, and natural language expense processing.
 
-- MySQL 8.4 on `localhost:3307`
-- Kafka on `localhost:9092`
-- MySQL root password defaults to `yash`
-- Databases created at startup: `spend_tracker`, `userservice`, and `expense_service`
+---
 
-## Start Infra
+## Architecture
 
-```powershell
-docker compose up -d
+### High-Level Flow
+
+User → Load Balancer → API Gateway → Microservices → Databases/Kafka
+
+### Components
+
+* **Frontend (React + TypeScript)**
+
+  * User Interface
+  * Authentication
+  * Expense Dashboard
+  * Expense Management
+
+* **Load Balancer**
+
+  * Distributes incoming traffic
+  * Improves scalability and availability
+
+* **API Gateway (Kong)**
+
+  * Central entry point
+  * Request routing
+  * Authentication validation
+  * Rate limiting
+
+* **Auth Service (Spring Boot)**
+
+  * User Registration
+  * Login Authentication
+  * JWT Generation
+  * Refresh Token Management
+  * User Event Publishing
+
+* **Expense Service (Spring Boot)**
+
+  * Expense CRUD Operations
+  * Expense Analytics
+  * Expense Event Consumption
+
+* **User Service (Spring Boot)**
+
+  * User Profile Management
+  * User Preferences
+
+* **DS Service (Python Flask)**
+
+  * Natural Language Expense Parsing
+  * Converts free-text expense descriptions into structured data
+
+* **Apache Kafka**
+
+  * Event-driven communication
+  * Loose coupling between services
+
+* **MySQL**
+
+  * Persistent storage
+  * Separate databases for services
+
+---
+
+## Tech Stack
+
+### Frontend
+
+* React
+* TypeScript
+* Vite
+* Axios
+
+### Backend
+
+* Java 21
+* Spring Boot
+* Spring Security
+* JWT Authentication
+* Spring Data JPA
+
+### Messaging
+
+* Apache Kafka
+* Zookeeper
+
+### Database
+
+* MySQL
+
+### Data Science
+
+* Python
+* Flask
+
+### DevOps
+
+* Docker
+* Docker Compose
+* Kong API Gateway
+
+---
+
+## System Architecture
+
+```text
+Client
+   |
+Load Balancer
+   |
+Kong API Gateway
+   |
+------------------------------------------------
+|            |             |                   |
+Auth      Expense      User Service      DS Service
+Service   Service                          (Python)
+|            |             |                   |
+------------------------------------------------
+                |
+            Apache Kafka
+                |
+------------------------------------------------
+|            |             |                   |
+Auth DB   Expense DB    User DB         Event Streams
+(MySQL)    (MySQL)      (MySQL)
 ```
 
-## Run Services
+---
 
-In one terminal:
+## Authentication Flow
 
-```powershell
-cd demo
-.\run-local.ps1
+1. User signs up through Frontend.
+2. Request reaches Kong API Gateway.
+3. Auth Service validates and stores user.
+4. JWT Access Token generated.
+5. Refresh Token generated.
+6. User receives authentication tokens.
+7. User accesses protected APIs.
+
+### Token Details
+
+* Access Token: 15 Minutes
+* Refresh Token: 7 Days
+* User Identifier: UUID
+
+---
+
+## Expense Flow
+
+1. User creates expense.
+2. Expense Service validates request.
+3. Expense stored in MySQL.
+4. Event published to Kafka.
+5. Other services consume event.
+6. Analytics updated asynchronously.
+
+---
+
+## Natural Language Expense Processing
+
+Example:
+
+```text
+Spent ₹450 on Swiggy yesterday
 ```
 
-In another terminal:
+The DS Service extracts:
 
-```powershell
-cd demo\demo
-.\run-local.ps1
+```json
+{
+  "amount": 450,
+  "merchant": "Swiggy",
+  "date": "Yesterday"
+}
 ```
 
-In another terminal:
+and converts it into structured expense data.
 
-```powershell
-cd dsService
-python -m venv dsenv
-.\dsenv\Scripts\Activate.ps1
-pip install -r requirements.txt
-Copy-Item .env.example .env
-python -m src.app
-```
+---
 
-In another terminal:
+## Key Features
 
-```powershell
-cd expense-service
-.\run-local.ps1
-```
+### Authentication
 
-In another terminal:
+* User Registration
+* User Login
+* JWT Authentication
+* Refresh Tokens
+* Role-Based Access
 
-```powershell
-cd frontend
-Copy-Item .env.example .env
-npm.cmd install
-npm.cmd run dev
-```
+### Expense Management
 
-Open `http://localhost:5173`.
+* Add Expense
+* Update Expense
+* Delete Expense
+* View Expense History
+* Expense Analytics
 
-Signup events published by the auth service are sent to the Kafka topic
-`userinfo-events` and consumed into the user service `user_info` table.
+### Event Driven Architecture
 
-Parsed expense events from `dsService` are sent to the Kafka topic
-`expense-events` and consumed into the expense service `expenses` table.
+* Kafka Producers
+* Kafka Consumers
+* Asynchronous Communication
+* Loose Coupling
 
-## Frontend Build
+### Scalability
 
-```powershell
-cd frontend
-npm.cmd run build
-npm.cmd run preview
-```
+* API Gateway
+* Load Balancer
+* Independent Services
+* Containerized Deployment
 
-The frontend reads these build-time variables:
+---
 
-- `VITE_AUTH_API_URL`, default `http://localhost:8080`
-- `VITE_EXPENSE_API_URL`, default `http://localhost:9820`
-- `VITE_DS_API_URL`, default `http://localhost:8000`
+## Dockerized Infrastructure
 
-For browser access from another domain, set `CORS_ALLOWED_ORIGINS` on `demo`,
-`expense-service`, and `dsService` to the frontend origin.
+The complete application runs using Docker containers.
 
-## Docker Frontend Deploy
+Services include:
 
-Build and serve the frontend with Nginx:
+* Kong API Gateway
+* Auth Service
+* Expense Service
+* User Service
+* DS Service
+* Kafka
+* Zookeeper
+* MySQL
 
-```powershell
-docker compose --profile frontend up -d --build frontend
-```
+Benefits:
 
-Or build it directly:
+* Easy deployment
+* Environment consistency
+* Service isolation
+* Scalability
 
-```powershell
-cd frontend
-docker build -t spend-tracker-frontend .
-docker run --rm -p 5173:80 spend-tracker-frontend
-```
+---
 
-For a hosted static deployment, run `npm.cmd run build` and publish
-`frontend/dist`. Set the three `VITE_*` API URLs before the build so the
-generated app points at your deployed backend services.
+## Learning Outcomes
+
+This project helped me gain hands-on experience with:
+
+* Microservices Architecture
+* Spring Boot Development
+* JWT Authentication
+* Apache Kafka
+* Event-Driven Systems
+* API Gateway Design
+* Docker & Containerization
+* MySQL Database Design
+* Distributed Systems
+* Full Stack Development
+
+---
+
+## Future Improvements
+
+* Kubernetes Deployment
+* CI/CD Pipeline
+* Monitoring with Prometheus & Grafana
+* Distributed Tracing
+* Cloud Deployment
+* AI-powered Expense Categorization
+
+---
+
+## Author
+
+### YashKriti Tiwary
+
+Computer Science Engineering Student
+
+Skills:
+
+* Java
+* Spring Boot
+* React
+* TypeScript
+* MySQL
+* Kafka
+* Docker
+* Microservices
+* REST APIs
+
+GitHub: https://github.com/yashkt02
